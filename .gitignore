@@ -1,0 +1,14 @@
+.DS_Store
+.env*
+node_modules/
+__pycache__/
+*.user.js
+*.user.js.txt
+outputs/
+dist/
+my-site.json
+*.log
+*.pem
+*.key
+.config/
+Library/

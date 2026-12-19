@@ -1,0 +1,32 @@
+{
+  "gemini": {
+    "editor": "rich-textarea .ql-editor[contenteditable], rich-textarea [contenteditable], rich-textarea textarea, div[contenteditable=true][role=textbox], div.ql-editor[contenteditable]",
+    "send": "button[aria-label='Send message'], button[aria-label='发送消息'], button[aria-label='发送'], button.send-button",
+    "stop": "button[aria-label*='Stop' i], button[aria-label*='停止']",
+    "history": "user-query, model-response",
+    "response": "model-response",
+    "content": "message-content .markdown, message-content, .markdown, .model-response-text",
+    "attachments": "uploader-file-preview, .attachment-preview, .file-chip, rich-textarea img",
+    "busy": ".loading-indicator"
+  },
+  "chat": {
+    "editor": "#prompt-textarea[contenteditable=true], textarea#prompt-textarea, .ProseMirror[contenteditable=true], textarea, [contenteditable=true][role=textbox]",
+    "send": "button[data-testid=send-button], button[aria-label='Send'], button[aria-label='发送'], button[aria-label=\"Send prompt\"], button[aria-label=\"Send message\"]",
+    "stop": "button[data-testid=stop-button], button[aria-label*='停止']",
+    "history": "[data-message-author-role]",
+    "response": "[data-message-author-role=assistant]",
+    "content": ".markdown",
+    "attachments": ".attachment-preview, .file-chip, [data-testid^=attachment-], button[aria-label^=\"Remove file\"]",
+    "busy": ".result-streaming"
+  },
+  "claude": {
+    "editor": "[data-testid=\"chat-input\"][contenteditable=true], div.ProseMirror[contenteditable=true], [contenteditable=true][role=textbox]",
+    "send": "button[aria-label=\"Send message\"], button[aria-label=\"发送消息\"], button[data-testid=\"send-button\"], button[aria-label=\"发送\"]",
+    "stop": "button[aria-label*=\"Stop\"],button[aria-label*=\"停止\"]",
+    "history": "[data-testid=\"user-message\"], .font-claude-response, [data-is-streaming]",
+    "response": ".font-claude-response, [data-is-streaming], [data-testid=\"assistant-message\"]",
+    "content": ".standard-markdown,.markdown",
+    "attachments": ".attachment-preview, .file-chip, [data-testid^=attachment-], button[aria-label^=\"Remove file\"]",
+    "busy": "[data-is-streaming=\"true\"]"
+  }
+}

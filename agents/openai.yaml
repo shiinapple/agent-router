@@ -1,0 +1,4 @@
+interface:
+  display_name: "子代理调度"
+  short_description: "按角色调度网页、API 与本地模型，处理附件并核对多轮结果"
+  default_prompt: "用 $agent-router 查看可用的子代理，并按我指定的方式分派任务。"

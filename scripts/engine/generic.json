@@ -1,0 +1,14 @@
+{
+  "url": "https://example.invalid/chat",
+  "profile": "generic",
+  "selectors": {
+    "editor": "main textarea, main [contenteditable=true][role=textbox]",
+    "send": "button[type=submit], button[aria-label='发送'], button[aria-label='Send']",
+    "response": "[data-message-author-role=assistant], [data-role=assistant]",
+    "content": ".markdown, .message-content",
+    "history": "[data-message-author-role], [data-role=user], [data-role=assistant]",
+    "stop": "button[aria-label*='停止'], button[aria-label*='Stop']",
+    "attachments": ".attachment-preview, .file-chip, [data-testid^=attachment-]",
+    "busy": "[aria-busy=true], .result-streaming"
+  }
+}
