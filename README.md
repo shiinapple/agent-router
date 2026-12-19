@@ -4,7 +4,7 @@
 
 **macOS · Node.js 26 · MCP 0.9.0 · Tampermonkey 模板 0.8.0**
 
-[使用示例](https://shiinapple.cn/dev/agent-router/) · [配置模型](references/configuration.md) · [运行边界](references/verification.md) · [安全说明](SECURITY.md)
+[配置模型](references/configuration.md) · [运行边界](references/verification.md) · [安全说明](SECURITY.md)
 
 ## 交给 AI 安装
 
@@ -93,14 +93,6 @@ node "$engine/bridge.mjs" --status
 ```
 
 若使用自定义站点，再运行 setup，选择 web 并填入相同网址。仓库包含[脚本模板](scripts/engine/script.template.js)和[站点适配器](scripts/engine/adapters/)。只有本机生成的脚本才含有正确的站点与配对凭据，切勿分享。
-
-## 使用示例
-
-确认目标服务和费用后，向已安装 Skill 的客户端发送以下两轮请求。将「我的网页别名」换成自己的配置名称。
-
-> 请用我的网页别名，以 reviewer 角色审查下面这个示例函数，只指出边界问题。function first(xs) { return xs[0] }
->
-> 继续上一次审查。现在要求空数组返回 null，给我两条测试用例。
 
 异步工具使用 `submit_web_task` 提交，使用 `web_task_result` 查询。复查时将成功轮次的 jobId 传给 replyTo。避免在结果不明时重复提交。文件只能从获准工作区的 outputs 直接选取，逐个点名授权。详见 [SKILL.md](SKILL.md)。
 
