@@ -47,7 +47,7 @@ profiles 是别名到服务的映射，roles 是角色名到提示词的映射�
     },
     "gemini-low": {
       "protocol": "web",
-      "url": "https://www.mxoai.cn/app",
+      "url": "https://example.invalid/app",
       "model": "Neon",
       "effort": "low"
     }
@@ -60,13 +60,26 @@ profiles 是别名到服务的映射，roles 是角色名到提示词的映射�
 
 ## 网页接入
 
-已有 gemini-web 与 chatgpt-web 两个内置别名。新站点先复制 [generic.json](../scripts/engine/generic.json) 到工作目录，改为 HTTPS 空白对话网址和匹配的选择器。只向受信任的网页授予必要权限。在用户授权安装后执行以下命令。
+页面匹配模板时直接按 README 运行 `--site`。网址和别名保存在本机，配对会写入 `~/.config/agent-router/profiles.json` 和 `~/Library/Application Support/WebAgentBridge/`。同名不同地址会停止，避免把任务改发到其他网站。
+
+例如 ChatGPT 风格页面只有发送按钮不同，在 Mac 终端当前目录创建 `my-site.json`，替换网址和按钮选择器。其余字段沿用模板。
+
+```json
+{
+  "url": "https://example.invalid/chat",
+  "profile": "chat",
+  "alias": "chatgpt-web",
+  "selectors": { "send": "button[data-action='submit']" }
+}
+```
 
 ```sh
 node "$HOME/.agents/skills/agent-router/scripts/engine/bridge.mjs" --pair ./my-site.json
 ```
 
-临时链接有效十分钟，包含本机配对信息，请勿分享。通过 Safari 的 Tampermonkey 安装，完成后关掉临时页并停止安装进程。再运行 setup 选择 web 并指定同一网址。通用页面使用当前模型。调度器为 0.9.0，浏览器脚本协议仍为 0.8.0。各工作区应指向同一版桥接。CLI 的 run 在输入结束后释放本地会话，submit 可在进程退出后继续。分阶段时限见[验证与运行边界](verification.md)。
+用 Safari 和 Tampermonkey 安装临时链接中的脚本，十分钟内有效，勿分享。安装后按 Control+C。修改配置后重新配对并更新脚本。完整字段见[通用模板](../scripts/engine/generic.json)。不要填写密码、Cookie 或带登录参数的链接。
+
+默认别名是模板名加 `-web`。旧用户可用 `gemini` 搭配 `gemini-web`、`chat` 搭配 `chatgpt-web`。若页面确实匹配原版 Neon 菜单或 Sol/Astra 滑杆，在 JSON 顶层加 `"usePreset": true` 恢复相应档位。默认使用当前模型，调用时省略 model 和 effort。用 `web_agent_status` 核对 choices，只有启用对应预设后才适用上面的 gemini-low 示例。
 
 ## 验证
 

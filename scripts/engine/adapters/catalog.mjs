@@ -1,6 +1,4 @@
 /** Model names belong to the web UI. Never infer a backend from the mirror host. */
-export const mx = "https://www.mxoai.cn/app";
-export const xy = "https://xlnode.xychatai.com/";
 const gemini = [
   ["Neon", "low"],
   ["Neon", "medium"],
@@ -18,13 +16,14 @@ const chat = [
 export const aliases = { chatgpt: "chat" };
 export function capabilities(site) {
   const { url, profile } = site;
-  const known = url === mx || url === xy;
-  const choices = url === mx ? gemini : url === xy ? chat : [];
+  const choices = site.usePreset
+    ? profile === "gemini" ? gemini : profile === "chat" ? chat : []
+    : [];
   return {
     profile,
     url,
     choices,
-    automatic: known || site.auto === true,
+    automatic: site.auto === true,
     defaultModel: choices[0] ?? "current",
     picker: choices.length ? profile : "current",
     files: true,

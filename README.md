@@ -6,6 +6,19 @@
 
 [配置模型](references/configuration.md) · [运行边界](references/verification.md) · [安全说明](SECURITY.md)
 
+## 接自己的订阅网页
+
+页面结构相同，选一个模板并输入网址即可，源码不用改。每个人在自己的 Safari 登录和安装脚本。仓库不提供账号或订阅额度。
+
+| 页面情况 | 需要改什么 |
+| --- | --- |
+| Gemini、ChatGPT、Claude 风格 | 选 `gemini`、`chat`、`claude`，默认沿用当前模型 |
+| 普通对话页 | 先试 `generic` |
+| 只有个别按钮不同 | 在[本机配置](references/configuration.md#网页接入)覆盖对应的 CSS 选择器 |
+| 操作流程不同，例如模型菜单需要分步点击 | 保留当前模型，或扩展[页面适配器](scripts/engine/adapters/) |
+
+从 0.9.0 升级时，旧内置别名已移除。请先停用旧脚本，按下方网页步骤重新配对，核对地址后再使用。原有档位和别名的恢复方法见[配置说明](references/configuration.md#网页接入)。
+
 ## 交给 AI 安装
 
 把下面整段发给能操作你电脑的 AI 即可。建议先阅读安装计划。网页端需要你在 Safari 中登录和确认安装脚本。
@@ -56,7 +69,7 @@ sh scripts/package.sh
 )
 ```
 
-正常时会列出可用别名。出现错误请先停止。内置网页别名指向第三方网站，列出别名不会登录或发送消息。
+正常时会列出可用别名。出现错误请先停止。首次安装时别名列表可以为空。列出别名不会登录或发送消息。
 
 ### 3. 注册 MCP
 
@@ -92,7 +105,7 @@ node "$engine/bridge.mjs" --site "$site" gemini
 node "$engine/bridge.mjs" --status
 ```
 
-若使用自定义站点，再运行 setup，选择 web 并填入相同网址。仓库包含[脚本模板](scripts/engine/script.template.js)和[站点适配器](scripts/engine/adapters/)。只有本机生成的脚本才含有正确的站点与配对凭据，切勿分享。
+配对命令自动保存本机别名，例如 `gemini-web`。同类第二个站点在命令末尾加一个新别名，例如 `--site "$site" gemini work-web`。仓库包含[脚本模板](scripts/engine/script.template.js)和[站点适配器](scripts/engine/adapters/)。只有本机生成的脚本才含有正确的站点与配对凭据，切勿分享。
 
 异步工具使用 `submit_web_task` 提交，使用 `web_task_result` 查询。复查时将成功轮次的 jobId 传给 replyTo。避免在结果不明时重复提交。文件只能从获准工作区的 outputs 直接选取，逐个点名授权。详见 [SKILL.md](SKILL.md)。
 

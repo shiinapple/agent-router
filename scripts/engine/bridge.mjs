@@ -3,12 +3,12 @@ import { router, routeTools, webDefaults } from "./router.mjs";
 import { collect } from "./files.mjs";
 import { shared } from "./shared.mjs";
 import { capabilities } from "./adapters/catalog.mjs";
-import { sites, fromFile, select, installer } from "./site.mjs";
+import { sites, fromFile, connect, installer } from "./site.mjs";
 import { createInterface } from "node:readline";
 if (process.argv[2] === "--pair") {
   installer(fromFile(process.argv[3]));
 } else if (process.argv[2] === "--site") {
-  const site = select(process.argv[3], process.argv[4], true);
+  const site = connect(process.argv[3], process.argv[4], { alias: process.argv[5] });
   console.log("当前站点", site.url, site.profile);
   installer(site);
 } else if (process.argv[2] === "--status") {
@@ -157,7 +157,7 @@ if (process.argv[2] === "--pair") {
                     type: "string",
                     enum: ["6.2 Sol", "6.3 Astra", "Neon", "氦", "自动"],
                     description:
-                      "MXOAI default Neon low. XYAI Sol/Astra. Pair with effort instead of power. Default 6.2 Sol instant.",
+                      "Use choices from web_agent_status. Omit for current model.",
                   },
                   effort: {
                     type: "string",

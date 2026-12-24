@@ -19,8 +19,9 @@ import { setTimeout as wait } from "node:timers/promises";
 const home = mkdtempSync(join(tmpdir(), "test-router-"));
 process.env.HOME = home;
 const engine = join(home, "engine");
-const { select, mx } = await import("./site.mjs");
-const site = select(mx, "gemini", true);
+const mx = "https://example.invalid/app";
+const { connect } = await import("./site.mjs");
+const site = connect(mx, "gemini", { usePreset: true });
 const read = (path) => readFileSync(path, "utf8");
 
 test(

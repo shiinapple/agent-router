@@ -2,9 +2,10 @@ import { readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
 import { randomBytes, createHmac } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { mx, xy, aliases, capabilities } from "./adapters/catalog.mjs";
+import { aliases, capabilities } from "./adapters/catalog.mjs";
 import { createHash } from "node:crypto";
 import { readdirSync } from "node:fs";
+import { configure, settings } from "./providers.mjs";
 import http from "node:http";
 const root = join(
   homedir(),
@@ -22,11 +23,6 @@ profiles.generic = JSON.parse(
 export function config(url, profile = "gemini", overrides = {}) {
   profile = Object.hasOwn(aliases, profile) ? aliases[profile] : profile;
   const u = new URL(url);
-  if (
-    (u.href === mx && profile !== "gemini") ||
-    (u.href === xy && profile !== "chat")
-  )
-    throw Error("网址与模板不匹配");
   if (
     u.protocol !== "https:" ||
     u.username ||
@@ -58,7 +54,7 @@ export function config(url, profile = "gemini", overrides = {}) {
       throw Error("缺少选择器 " + k);
   return { url: u.href, profile, selectors };
 }
-export { mx };
+
 const store = (url) =>
   join(
     root,
@@ -73,13 +69,11 @@ function load(path) {
 }
 export function current(url) {
   if (!url) return load(path);
-  return (
-    load(store(url)) ??
-    (url === mx ? load(join(root, "mxoai.json")) : load(path))
-  );
+  const site = load(store(url)) ?? load(path);
+  return site?.url === url ? site : null;
 }
 export function sites() {
-  const files = [path, join(root, "mxoai.json")];
+  const files = [path];
   try {
     files.push(
       ...readdirSync(root)
@@ -106,15 +100,11 @@ export function render(site) {
   publicSite.auto = cap.automatic;
   publicSite.picker = cap.picker;
   const title =
-    site.url === mx
-      ? "MXOAI Gemini"
-      : site.url === xy
-        ? "Web Agent"
-        : site.profile +
-          " " +
-          new URL(site.url).hostname +
-          " " +
-          createHash("sha256").update(site.url).digest("hex").slice(0, 6);
+    site.profile +
+    " " +
+    new URL(site.url).hostname +
+    " " +
+    createHash("sha256").update(site.url).digest("hex").slice(0, 6);
   return source
     .replace("Web Agent · Codex Bridge", title + " · Codex Bridge")
     .replace("/* ADAPTER */", () =>
@@ -131,10 +121,22 @@ export function fromFile(path) {
   const data = JSON.parse(readFileSync(path, "utf8"));
   if (!data.url || new URL(data.url).hostname.endsWith(".invalid"))
     throw Error("请填入已授权的实际站点");
-  return select(data.url, data.profile ?? "generic", true, data.selectors);
+  return connect(data.url, data.profile ?? "generic", data);
 }
-export function select(url, profile, auto = false, overrides = {}) {
+export function connect(url, profile, options = {}) {
+  const site = config(url, profile, options.selectors);
+  if (options.usePreset !== undefined && typeof options.usePreset !== "boolean")
+    throw Error("usePreset 必须是布尔值");
+  const name = options.alias ?? site.profile + "-web";
+  const existing = settings().profiles[name];
+  if (!existing) configure(name, { protocol: "web", url: site.url });
+  else if (existing.protocol !== "web" || existing.url !== site.url)
+    throw Error("别名已被占用，请指定其他 alias");
+  return select(site.url, site.profile, true, site.selectors, options.usePreset);
+}
+export function select(url, profile, auto = false, overrides = {}, usePreset = false) {
   const configData = config(url, profile, overrides);
+  if (usePreset === true) configData.usePreset = true;
   mkdirSync(root, { recursive: true, mode: 0o700 });
   const secret = join(root, "secret");
   try {
@@ -147,11 +149,7 @@ export function select(url, profile, auto = false, overrides = {}) {
     .digest("hex");
   const site = { ...configData, key, auto };
   const path =
-    site.url === mx
-      ? join(root, "mxoai.json")
-      : auto
-        ? store(site.url)
-        : join(root, "active.json");
+    auto ? store(site.url) : join(root, "active.json");
   const tmp = path + "." + process.pid;
   writeFileSync(tmp, JSON.stringify(site), { mode: 0o600, flag: "wx" });
   renameSync(tmp, path);

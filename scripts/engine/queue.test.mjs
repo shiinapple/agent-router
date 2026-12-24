@@ -6,9 +6,10 @@ import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 
 process.env.HOME = mkdtempSync(join(tmpdir(), "router-queue-"));
-const { select, mx } = await import("./site.mjs");
+const mx = "https://example.invalid/app";
+const { connect } = await import("./site.mjs");
 const { queue } = await import("./queue.mjs");
-select(mx, "gemini", true);
+connect(mx, "gemini", { usePreset: true });
 const parse = (r) => JSON.parse(r.content[0].text);
 
 test("占用时等待，按优先级派发，同级先进先出，支持取消和并发", async () => {

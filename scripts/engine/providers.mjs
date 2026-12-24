@@ -35,10 +35,6 @@ const validName = (n) =>
   typeof n === "string" &&
   /^[a-z][a-z0-9_-]{0,47}$/.test(n) &&
   !Object.hasOwn(Object.prototype, n);
-const builtins = {
-  "gemini-web": { protocol: "web", url: "https://www.mxoai.cn/app" },
-  "chatgpt-web": { protocol: "web", url: "https://xlnode.xychatai.com/" },
-};
 export const local = (url) =>
   ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
 export function validate(name, p) {
@@ -125,10 +121,9 @@ function raw() {
 }
 export function settings() {
   const c = raw(),
-    profiles = { ...builtins },
+    profiles = {},
     instructions = { ...roles };
   for (const [n, p] of Object.entries(c.profiles)) {
-    if (Object.hasOwn(builtins, n)) throw Error("内置网页别名不可覆盖");
     profiles[n] = validate(n, p);
   }
   for (const [n, t] of Object.entries(c.roles ?? {})) {
@@ -140,10 +135,7 @@ export function settings() {
 }
 export function configure(name, p, replace = false) {
   const c = raw();
-  if (
-    Object.hasOwn(builtins, name) ||
-    (Object.hasOwn(c.profiles, name) && !replace)
-  )
+  if (Object.hasOwn(c.profiles, name) && !replace)
     throw Error("配置已存在，请使用新别名或明确更新");
   c.profiles[name] = validate(name, p);
   mkdirSync(directory, { recursive: true, mode: 0o700 });

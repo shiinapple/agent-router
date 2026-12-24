@@ -6,10 +6,11 @@ import { join } from "node:path";
 import { once, EventEmitter } from "node:events";
 
 process.env.HOME = mkdtempSync(join(tmpdir(), "router-session-"));
-const { select, mx } = await import("./site.mjs");
+const mx = "https://example.invalid/app";
+const { select, connect } = await import("./site.mjs");
 const { router, webDefaults } = await import("./router.mjs");
 const { broker } = await import("./tasks.mjs");
-const site = select(mx, "gemini", true);
+const site = connect(mx, "gemini", { usePreset: true });
 
 test("网页默认保留，单轮、下载和手动站点例外", () => {
   assert.equal(webDefaults({}, mx).keepSession, true);
