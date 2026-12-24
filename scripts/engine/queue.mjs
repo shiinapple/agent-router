@@ -1,7 +1,7 @@
 import { randomUUID, createHash } from "node:crypto";
 import { connect } from "node:net";
 import { current } from "./site.mjs";
-import { capabilities, resolveChoice } from "./adapters/catalog.mjs";
+import { capabilities, requireFeatures, resolveChoice } from "./adapters/catalog.mjs";
 import { prepareMany } from "./files.mjs";
 import { webDefaults, resolveProfile } from "./router.mjs";
 
@@ -232,6 +232,7 @@ export function queue(web, busy = portBusy, interval = 1000) {
     if (!site) throw Error("尚未选择站点");
     if (site.url !== raw.target) throw Error("目标网址与已配对站点不一致");
     if (!capabilities(site).automatic) throw Error("仅支持已配对的自动网页");
+    requireFeatures(site, raw);
     const args = sync ? raw : webDefaults(raw, raw.target, site);
     if (args.keepSession !== undefined && typeof args.keepSession !== "boolean")
       throw Error("无效的会话保留参数");

@@ -4,11 +4,12 @@ import vm from "node:vm";
 import { randomUUID } from "node:crypto";
 import { config, render } from "./site.mjs";
 
-async function simulate(delay, change = false) {
+async function simulate(delay, change = false, features, withFile = true) {
   const site = {
     ...config("https://test.invalid/new", "generic"),
     auto: true,
     key: "fake",
+    features,
   };
   const location = new URL(site.url + "#web-agent=" + randomUUID());
   const id = randomUUID(),
@@ -70,12 +71,12 @@ async function simulate(delay, change = false) {
       if (q === "input[type=file]") return [input];
       if (q.includes("[data-file-name]")) return uploads ? [chip] : [];
       if (q.includes("progressbar")) return now < delay ? [indicator] : [];
-      if (q === s.response && clicks && now > clickedAt + 605000)
+      if (features?.includes("reply") !== false && q === s.response && clicks && now > clickedAt + 605000)
         return [answer];
       return [];
     },
     querySelector: (q) =>
-      q === s.response && clicks && now > clickedAt + 605000 ? answer : null,
+      features?.includes("reply") !== false && q === s.response && clicks && now > clickedAt + 605000 ? answer : null,
   };
   const context = {
     window: {},
@@ -105,7 +106,7 @@ async function simulate(delay, change = false) {
       if (route === "poll")
         Object.assign(data, {
           prompt: "verify",
-          file: { base64: "YQ==", name: "sample.txt", type: "text/plain" },
+          file: withFile ? { base64: "YQ==", name: "sample.txt", type: "text/plain" } : undefined,
         });
       if (route === "uploading") data.deadline = now + 900000;
       if (route === "check" && change) editor.value = "manual edit";
@@ -139,3 +140,20 @@ test("上传超时或最终确认时输入变化均不发送", async () => {
     assert.equal(r.uploads, 1);
   }
 });
+
+for (const [name, features, withFile] of [
+  ["仅发送", [], false],
+  ["附件加发送", ["upload"], true],
+  ["文字单轮问答", ["reply"], false],
+  ["附件单轮问答", ["reply", "upload"], true],
+]) {
+  test("最小站点：" + name + "，回传失败不重复点击", async () => {
+    const r = await simulate(0, false, features, withFile);
+    assert.equal(r.delivered.error, undefined);
+    assert.equal(r.clicks, 1);
+    assert.equal(r.uploads, Number(withFile));
+    assert.equal(r.tries, 2);
+    if (features.includes("reply")) assert.equal(r.delivered.text, "new answer");
+    else assert.match(r.delivered.text, /已点击发送.*未确认送达/);
+  });
+}

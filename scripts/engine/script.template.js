@@ -379,7 +379,7 @@
       attachmentNodes(file.name).length > 0 || (gem && count() > oldCount);
     if (shown()) throw Error("输入区已含同名附件");
     const input = () =>
-      [...document.querySelectorAll("input[type=file]")].find(
+      [...document.querySelectorAll(sel.fileInput || "input[type=file]")].find(
         (b) =>
           !b.disabled &&
           !b.capture &&
@@ -393,6 +393,7 @@
       b.dispatchEvent(new Event("change", { bubbles: true }));
     };
     if (input()) attach(input());
+    else if (sel.fileInput) throw Error("找不到指定上传控件，未上传");
     else {
       editor.focus();
       editor.dispatchEvent(
@@ -605,6 +606,10 @@
       if (!["sent", "recovering"].includes(sent.stage))
         throw Error("可能已发送，请核对原网页，勿重发");
     }
+    if (!site.supports.reply) {
+      label("已点击发送");
+      return "已点击发送；本站未启用回复读取，未确认送达。请核对原页面，勿重复发送。";
+    }
     let deadline = sent.deadline;
     label("等待回复");
     let last = "",
@@ -761,7 +766,7 @@
             result = { error: e.message };
           }
           await deliver({ id: job.id, ...result });
-          label(result.error || (job.keep ? "等待追问" : "已完成"));
+          label(result.error || (job.keep ? "等待追问" : site.supports.reply ? "已完成" : "已点击发送"));
           if (result.error || !job.keep) return;
           until = Date.now() + (job.idleMs ?? 600000);
           await sleep(1200);

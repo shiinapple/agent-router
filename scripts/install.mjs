@@ -23,6 +23,8 @@ const files = [
   "references/verification.md",
   "scripts/check.mjs",
   "scripts/selftest.mjs",
+  "scripts/engine/verification.mjs",
+  "scripts/engine/verification.test.mjs",
   "scripts/engine/recovery.test.mjs",
   "scripts/engine/LICENSE",
   "scripts/engine/adapters/catalog.mjs",

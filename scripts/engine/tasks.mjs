@@ -2,7 +2,7 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { openPage } from "./platform.mjs";
 import { current } from "./site.mjs";
-import { capabilities, resolveChoice } from "./adapters/catalog.mjs";
+import { capabilities, requireFeatures, resolveChoice } from "./adapters/catalog.mjs";
 import { collect, saveText, prepareMany } from "./files.mjs";
 
 const launch = openPage;
@@ -358,6 +358,7 @@ export function broker({ open = launch, port = 43182, limits = phases } = {}) {
     if (!site) throw Error("尚未选择站点");
     if (site.url !== target) throw Error("目标网址与已配对站点不一致");
     const cap = capabilities(site);
+    if (!inspect) requireFeatures(site, args);
     const prev = sessions.get(sessionId);
     if (
       sessionId !== undefined &&

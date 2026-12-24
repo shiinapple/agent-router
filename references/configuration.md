@@ -1,5 +1,7 @@
 # 在本机配置子代理
 
+网页安装遵循 [AI 安装手册](../AI_SETUP.md#3-网页会员)。新配对使用 --pair 和显式 features 清单。省略 features 仅用于兼容旧配置，不代表能力已验证。更改清单后需要更新网页脚本。
+
 ## 首选流程
 
 在终端执行以下命令。Windows 使用 PowerShell。macOS 也可在 Finder 打开 [setup.command](../scripts/setup.command)。

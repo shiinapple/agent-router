@@ -1,15 +1,23 @@
 // Run with Node 26. Each test file runs in its own process.
 import { run } from "node:test";
 import { spawnSync } from "node:child_process";
-import { readdirSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const args = process.argv.slice(2);
-if (args.length && (args.length !== 2 || args[0] !== "--report" || !args[1].endsWith(".md")))
-  throw Error("用法：node scripts/selftest.mjs [--report 新文件.md]");
+import { parseArgs } from "node:util";
+import { verifySite } from "./engine/verification.mjs";
+import { current } from "./engine/site.mjs";
+import { settings } from "./engine/providers.mjs";
+
+const { values: { site: alias, observations, report: output } } = parseArgs({
+  options: {site:{type:"string"}, observations:{type:"string"}, report:{type:"string"}},
+});
+if ((output !== undefined && !output.endsWith(".md")) || (observations && !alias) || alias === "")
+  throw Error("用法：node scripts/selftest.mjs [--site 别名 [--observations 本次记录.json]] [--report 新文件.md]");
 const dir = fileURLToPath(new URL("./engine/", import.meta.url));
 const groups = {
+  "verification.test.mjs": "验收判定",
   "recovery.test.mjs": "断线恢复与工作区隔离",
   "queue.test.mjs": "异步队列与去重",
   "shared.test.mjs": "跨工作区协作",
@@ -54,20 +62,28 @@ if (files.length) {
 for (const file of files) {
   if (!seen.has(file)) record(groups[file] ?? file, file, "失败", "没有测试结果");
 }
+if (alias) {
+  const profile = settings().profiles[alias];
+  const site = profile?.protocol === "web" && current(profile.url);
+  const evidence = observations ? JSON.parse(readFileSync(observations, "utf8")) : undefined;
+  for (const row of verifySite(alias, site, evidence)) record("本站验收（安装 AI 观察）", ...row);
+}
 const count = label => rows.filter(r => r.status === label).length;
-const totals = ["通过","失败","跳过"].map(s => s + " " + count(s)).join(" · ");
-const verdict = count("失败") ? "存在失败" : count("跳过") ? "未全部验证" : "本机自动检查通过";
+const totals = ["通过","失败","跳过","不支持","未验证"].map(s => s + " " + count(s)).join(" · ");
+const incomplete = count("跳过") || count("未验证");
+const verdict = count("失败") ? "存在失败" : incomplete ? "未全部验证" : "本机自动检查通过";
 const limits = [
   "不支持：后台调度进程退出或电脑重启后找回内存任务。旧编号查询会失效，不能据此认定消息未发送。",
-  "未验证：真实网站登录、扩展权限、发送和回复、真实断网或刷新标签页后的恢复。",
-  "未验证：实际会员额度及节省金额、真实模型切换、第三方网页附件上传下载和客户端实际加载。",
+  alias ? "本站结果来自本次安装记录。没有记录的项目未验证。未启用不代表网站一定没有该功能。" :
+    "未指定站点，真实网页与客户端加载未验证。",
+  "本机模拟不证明真实断网后能够恢复。会员额度与节省金额不在验收范围内。",
 ];
 const report = [
   "# Agent Router 功能自检", "",
   "**" + verdict + "**　" + totals, "",
   started + " · " + process.platform + " " + process.arch + " · Node " + process.version, "",
   "使用真实本地 MCP 进程、隔离工作区和模拟网页。通过表示该项断言成立，不代表线上服务可用。", "",
-  "## 断线后能恢复什么", "",
+  "## 验证范围", "",
   ...limits.map(s => "- " + s), "",
   "## 逐项结果", "",
 ];
@@ -79,8 +95,8 @@ for (const group of new Set(["断线恢复与工作区隔离", ...rows.map(r => 
 }
 console.log("\n" + verdict + " · " + totals);
 for (const line of limits) console.log(line);
-if (args[1]) {
-  writeFileSync(resolve(args[1]), report.join("\n"), { flag: "wx", mode: 0o600 });
-  console.log("报告已保存到 " + resolve(args[1]));
+if (output) {
+  writeFileSync(resolve(output), report.join("\n"), { flag: "wx", mode: 0o600 });
+  console.log("报告已保存到 " + resolve(output));
 }
-process.exitCode = count("失败") ? 1 : count("跳过") ? 2 : 0;
+process.exitCode = count("失败") ? 1 : incomplete ? 2 : 0;

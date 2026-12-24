@@ -11,7 +11,9 @@ description: Configure or delegate authorized tasks to web, API or local models,
 
 ## 功能自检
 
-用户要求检查可靠性，或首次安装、升级、修改适配器后，使用本 Skill 的 scripts/selftest.mjs。执行 `node "$HOME/.agents/skills/agent-router/scripts/selftest.mjs" --report agent-router-check.md`，其他路径按实际安装位置替换。选择未占用的报告名。按 [验收流程](AI_SETUP.md#5-验收和交接) 分项报告，区分客户端重连与后台重启。正常对话无需每轮跑测试。
+首次安装、升级、修改适配器后或用户要求检查可靠性时，主动按 [验收流程](AI_SETUP.md#5-验收和交接) 运行自检，合并本站观察并向用户汇报。正常对话无需每轮跑测试。
+
+派发前读取 list_agents 的 features。未声明能力的旧配置需核对。仅发送站点返回的点击提示不能当成模型回答或已送达。缺少用户所需能力时说明不支持，不得自行删附件、换站或改为新对话。
 
 ## 常用流程
 

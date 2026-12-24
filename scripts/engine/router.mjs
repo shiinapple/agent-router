@@ -83,7 +83,7 @@ export function webDefaults(args, target, paired) {
   if (args.keepSession !== undefined || ["docx", "pdf"].includes(args.receive))
     return args;
   const site = paired ?? current(target);
-  return site && site.url === target && capabilities(site).automatic
+  return site && site.url === target && capabilities(site).features.followUp
     ? { ...args, keepSession: true }
     : args;
 }
@@ -94,7 +94,7 @@ export function router(web) {
     opening = 0;
   function list() {
     const { profiles, instructions } = settings(),
-      paired = sites().map((s) => s.url);
+      paired = new Map(sites().map(s => [s.url, capabilities(s)]));
     return {
       roles: Object.keys(instructions),
       profiles: Object.entries(profiles).map(([name, p]) => ({
@@ -105,7 +105,9 @@ export function router(web) {
         role: p.role ?? "general",
         auth: p.auth,
         effort: p.effort,
-        paired: p.protocol === "web" ? paired.includes(p.url) : undefined,
+        paired: p.protocol === "web" ? paired.has(p.url) : undefined,
+        features: p.protocol === "web" ? paired.get(p.url)?.features : undefined,
+        declared: p.protocol === "web" ? paired.get(p.url)?.declared : undefined,
       })),
       active,
       sessions: [...sessions].map(([id, s]) => ({

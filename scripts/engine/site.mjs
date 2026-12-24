@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
 import { randomBytes, createHmac } from "node:crypto";
 import { state as root } from "./platform.mjs";
 import { join } from "node:path";
-import { aliases, capabilities } from "./adapters/catalog.mjs";
+import { aliases, capabilities, normalizeFeatures } from "./adapters/catalog.mjs";
 import { createHash } from "node:crypto";
 import { readdirSync } from "node:fs";
 import { configure, settings } from "./providers.mjs";
@@ -35,11 +35,11 @@ export function config(url, profile = "gemini", overrides = {}) {
     !overrides ||
     typeof overrides !== "object" ||
     Array.isArray(overrides) ||
-    Object.keys(overrides).some((k) => !Object.hasOwn(profiles[profile], k))
+    Object.keys(overrides).some((k) => k !== "fileInput" && !Object.hasOwn(profiles[profile], k))
   )
     throw Error("无效选择器配置");
   const selectors = { ...profiles[profile], ...overrides };
-  for (const k of Object.keys(profiles.gemini))
+  for (const k of new Set([...Object.keys(profiles.gemini), ...Object.keys(selectors)]))
     if (
       typeof selectors[k] !== "string" ||
       !selectors[k].trim() ||
@@ -91,6 +91,7 @@ export function render(site) {
   );
   const { key, ...publicSite } = site;
   const cap = capabilities(site);
+  publicSite.supports = cap.features;
   publicSite.auto = cap.automatic;
   publicSite.picker = cap.picker;
   const title =
@@ -121,15 +122,17 @@ export function connect(url, profile, options = {}) {
   const site = config(url, profile, options.selectors);
   if (options.usePreset !== undefined && typeof options.usePreset !== "boolean")
     throw Error("usePreset 必须是布尔值");
+  const features = normalizeFeatures(options.features);
   const name = options.alias ?? site.profile + "-web";
   const existing = settings().profiles[name];
   if (!existing) configure(name, { protocol: "web", url: site.url });
   else if (existing.protocol !== "web" || existing.url !== site.url)
     throw Error("别名已被占用，请指定其他 alias");
-  return select(site.url, site.profile, true, site.selectors, options.usePreset);
+  return select(site.url, site.profile, true, site.selectors, options.usePreset, features);
 }
-export function select(url, profile, auto = false, overrides = {}, usePreset = false) {
+export function select(url, profile, auto = false, overrides = {}, usePreset = false, features) {
   const configData = config(url, profile, overrides);
+  if (features !== undefined) configData.features = normalizeFeatures(features);
   if (usePreset === true) configData.usePreset = true;
   mkdirSync(root, { recursive: true, mode: 0o700 });
   const secret = join(root, "secret");
