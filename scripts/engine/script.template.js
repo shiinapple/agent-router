@@ -406,7 +406,7 @@
       // A slow paste can already be uploading. Never drop the same file again.
     }
     if (!(await waitFor(shown, Math.max(0, deadline - Date.now()), 500)))
-      throw Error("未确认附件，检查 Safari，不要重复上传");
+      throw Error("未确认附件，检查浏览器，不要重复上传");
     progress++;
     if (
       !atHome() ||

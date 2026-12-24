@@ -12,7 +12,7 @@ import { join } from "node:path";
 function removeDeadOwner(lock) {
   const st = lstatSync(lock, { throwIfNoEntry: false });
   if (!st) return true;
-  if (!st.isDirectory() || st.uid !== process.getuid())
+  if (!st.isDirectory() || (process.getuid && st.uid !== process.getuid()))
     throw Error("调度锁目录无效");
   const entries = readdirSync(lock);
   // Older workers used an empty directory and normally released it immediately.
@@ -36,6 +36,11 @@ export function acquireStartup(lock) {
   } catch (e) {
     if (e.code !== "ENOENT") throw e;
   }
+  if (process.platform === "win32") {
+    try { rmdirSync(lock); } catch (e) {
+      if (e.code !== "ENOENT") return null;
+    }
+  }
   // A rename may replace an empty directory but never another populated lock.
   const temp = mkdtempSync(lock + "-");
   const marker = "owner-" + process.pid;
@@ -53,7 +58,7 @@ export function acquireStartup(lock) {
     return () => release(lock);
   } catch (e) {
     release(temp);
-    if (["EEXIST", "ENOTEMPTY"].includes(e.code)) return null;
+    if (["EEXIST", "ENOTEMPTY", "EPERM", "EACCES"].includes(e.code)) return null;
     throw e;
   }
 }

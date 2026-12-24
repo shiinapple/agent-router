@@ -7,8 +7,14 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as wait } from "node:timers/promises";
 
-// The socket is private to this macOS user. No workspace path comes from a tool argument.
+import { windows, pipeName, pipeToken, state } from "./platform.mjs";
+
+export function lockPath(path) {
+  return windows ? join(state, "worker.lock") : path + ".lock";
+}
+// Local IPC. No workspace path comes from a tool argument.
 export function socketPath() {
+  if (windows) return pipeName(pipeToken());
   const tag = createHash("sha256").update(homedir()).digest("hex").slice(0, 12);
   const dir = join(tmpdir(), "ar-" + process.getuid() + "-" + tag);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -23,7 +29,7 @@ export function socketPath() {
 function request(path, op, body) {
   return new Promise((resolve, reject) => {
     const req = http.request(
-      { socketPath: path, path: "/" + op, method: "POST", agent: false },
+      { socketPath: path, headers: windows ? { "x-router-token": pipeToken() } : {}, path: "/" + op, method: "POST", agent: false },
       (res) => {
         let text = "";
         res.setEncoding("utf8");
@@ -89,7 +95,7 @@ export function shared() {
           const child = spawn(
             process.execPath,
             [fileURLToPath(new URL("./worker.mjs", import.meta.url))],
-            { detached: true, stdio: "ignore", cwd: tmpdir() },
+            { detached: true, windowsHide: true, stdio: "ignore", cwd: tmpdir() },
           );
           child.on("error", () => {});
           child.unref();

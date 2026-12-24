@@ -1,3 +1,4 @@
+import { python, windows } from "./platform.mjs";
 import { homedir } from "node:os";
 import { join, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,7 +16,7 @@ import {
 } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 import { execFileSync } from "node:child_process";
-const downloads = join(homedir(), "Downloads");
+const downloads = process.env.AGENT_ROUTER_DOWNLOADS || join(homedir(), "Downloads");
 const defaultRoot =
   process.env.AGENT_ROUTER_OUTPUTS || join(process.cwd(), "outputs");
 const types = {
@@ -45,6 +46,7 @@ export function prepare(
     if (
       attachment !== undefined ||
       typeof uploadName !== "string" ||
+      (windows && /[:<>"|?*]/.test(uploadName)) ||
       uploadName.startsWith(".") ||
       basename(uploadName) !== uploadName ||
       !Object.hasOwn(types, uploadName.split(".").pop())
@@ -53,13 +55,15 @@ export function prepare(
     const path = join(outputs, uploadName);
     if (!lstatSync(outputs).isDirectory())
       throw Error("outputs 不能是符号链接");
+    const before = lstatSync(path);
+    if (!before.isFile()) throw Error("只允许普通文件");
     const fd = openSync(
       path,
       constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
     );
     try {
       const st = fstatSync(fd);
-      if (!st.isFile() || st.size > 5242880)
+      if (!st.isFile() || before.ino !== st.ino || before.dev !== st.dev || st.size > 5242880)
         throw Error("只允许不超过 5 MiB 的普通文件");
       attachment = {
         name: uploadName,
@@ -123,7 +127,8 @@ export async function collect(task, outputs = defaultRoot) {
         !data.subarray(-1024).toString("latin1").trimEnd().endsWith("%%EOF");
     } else {
       try {
-        execFileSync("/usr/bin/unzip", ["-tqq", path, "word/document.xml"], {
+        execFileSync(python, ["-I", "-X", "utf8", "-c",
+          "import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); i=z.getinfo('word/document.xml'); sys.exit(0 if i.file_size<=50000000 and z.read(i) else 1)", path], {
           timeout: 3000,
           stdio: "ignore",
         });
@@ -148,7 +153,7 @@ export async function collect(task, outputs = defaultRoot) {
     return dest;
   }
   if (invalid) throw Error("下载文件不完整或格式不符 " + task.wanted);
-  throw Error("未收到本次任务文件 " + task.wanted + "，请检查 Safari 下载状态");
+  throw Error("未收到本次任务文件 " + task.wanted + "，请检查 浏览器下载状态");
 }
 
 export function saveText(name, text, localWord = false, outputs = defaultRoot) {
@@ -176,8 +181,8 @@ export function saveText(name, text, localWord = false, outputs = defaultRoot) {
   if (localWord) {
     const doc = dest.replace(/\.md$/, ".docx");
     const bytes = execFileSync(
-      "/usr/bin/python3",
-      ["-I", fileURLToPath(new URL("./word.py", import.meta.url))],
+      python,
+      ["-I", "-X", "utf8", fileURLToPath(new URL("./word.py", import.meta.url))],
       { input: data, timeout: 15000, maxBuffer: 3000000 },
     );
     writeFileSync(doc, bytes, { flag: "wx", mode: 0o600 });

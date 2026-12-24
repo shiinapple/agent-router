@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once, EventEmitter } from "node:events";
 
-process.env.HOME = mkdtempSync(join(tmpdir(), "router-session-"));
+process.env.USERPROFILE = process.env.HOME = mkdtempSync(join(tmpdir(), "router-session-"));
 const mx = "https://example.invalid/app";
 const { select, connect } = await import("./site.mjs");
 const { router, webDefaults } = await import("./router.mjs");

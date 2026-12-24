@@ -1,19 +1,11 @@
 import http from "node:http";
 import { randomUUID } from "node:crypto";
-import { execFile } from "node:child_process";
+import { openPage } from "./platform.mjs";
 import { current } from "./site.mjs";
 import { capabilities, resolveChoice } from "./adapters/catalog.mjs";
 import { collect, saveText, prepareMany } from "./files.mjs";
 
-const launch = (url, fail) =>
-  execFile(
-    "/usr/bin/open",
-    ["-g", "-a", "Safari", url],
-    { timeout: 10000 },
-    (e) => {
-      if (e) fail();
-    },
-  );
+const launch = openPage;
 const output = (text, isError = false) => ({
   content: [{ type: "text", text }],
   isError,
@@ -315,7 +307,7 @@ export function broker({ open = launch, port = 43182, limits = phases } = {}) {
           j,
           e.message +
             (j.wanted
-              ? "。请核对 Safari 下载后调用 receive_web_file，无需重发。"
+              ? "。请核对 浏览器 下载后调用 receive_web_file，无需重发。"
               : "") +
             "\n" +
             text,
@@ -441,7 +433,7 @@ export function broker({ open = launch, port = 43182, limits = phases } = {}) {
         j.onListen = null;
         if (!prev && s.ticket && s.job === j)
           open(target + "#web-agent=" + s.ticket, () => {
-            if (j.state === "queued") finish(s, j, "Safari 打开失败", true);
+            if (j.state === "queued") finish(s, j, "浏览器 打开失败", true);
           });
       };
       if (server.listening && server.address()) start();

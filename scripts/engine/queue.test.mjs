@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 
-process.env.HOME = mkdtempSync(join(tmpdir(), "router-queue-"));
+process.env.USERPROFILE = process.env.HOME = mkdtempSync(join(tmpdir(), "router-queue-"));
 const mx = "https://example.invalid/app";
 const { connect } = await import("./site.mjs");
 const { queue } = await import("./queue.mjs");

@@ -1,3 +1,4 @@
+import { mac } from "./platform.mjs";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { spawnSync } from "node:child_process";
@@ -54,8 +55,8 @@ async function wizard() {
     if (protocol !== "web") {
       p.model = await get("服务商提供的模型 ID");
       p.auth = await get(
-        "密钥来源 keychain、env 或仅本机 none",
-        local(url) ? "none" : "keychain",
+        mac ? "密钥来源 keychain、env 或仅本机 none" : "密钥来源 env 或仅本机 none",
+        local(url) ? "none" : mac ? "keychain" : "env",
       );
       if (p.auth === "env")
         p.env = await get(
@@ -80,6 +81,7 @@ async function wizard() {
   console.log("已保存配置", name, configPath);
 }
 function setKey(name, p) {
+  if (!mac) throw Error("仅 macOS 支持钥匙串，请用 env");
   if (!p || p.auth !== "keychain" || !process.stdin.isTTY)
     throw Error("请在本机终端指定钥匙串别名");
   console.log(

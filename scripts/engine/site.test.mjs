@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-process.env.HOME = mkdtempSync(join(tmpdir(), "router-sites-"));
+process.env.USERPROFILE = process.env.HOME = mkdtempSync(join(tmpdir(), "router-sites-"));
 const { connect, current, fromFile, render } = await import("./site.mjs");
 const { settings } = await import("./providers.mjs");
 const { capabilities } = await import("./adapters/catalog.mjs");

@@ -88,6 +88,8 @@ export function validate(name, p) {
     (p.auth === "none" && !local(p.url))
   )
     throw Error("远程 API 需要密钥引用");
+  if (p.auth === "keychain" && process.platform !== "darwin")
+    throw Error("仅 macOS 支持钥匙串，请用 env");
   if (p.auth === "env" && !/^[A-Z][A-Z0-9_]{1,90}_KEY$/.test(p.env))
     throw Error("环境变量名需以 _KEY 结尾");
   for (const [v, max] of [

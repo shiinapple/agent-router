@@ -12,10 +12,10 @@ import { once } from "node:events";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { acquireStartup } from "./startup.mjs";
-import { shared, socketPath } from "./shared.mjs";
+import { shared, socketPath, lockPath } from "./shared.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "startup-"));
-process.env.HOME = root;
+process.env.USERPROFILE = process.env.HOME = root;
 const age = (path) => utimesSync(path, 1, 1);
 
 test("旧版空锁超时可恢复，有活跃进程的锁不因超时失效", () => {
@@ -79,7 +79,7 @@ test(
       .replace("}, 15000)", "}, 30)");
     assert.ok(code.includes("used > 100") && code.includes("}, 30)"));
     writeFileSync(path, code);
-    const lock = socketPath() + ".lock";
+    const lock = lockPath(socketPath());
     mkdirSync(lock);
     age(lock);
     const client = (

@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { setTimeout as wait } from "node:timers/promises";
 const home = mkdtempSync(join(tmpdir(), "test-router-"));
-process.env.HOME = home;
+process.env.USERPROFILE = process.env.HOME = home;
 const engine = join(home, "engine");
 const mx = "https://example.invalid/app";
 const { connect } = await import("./site.mjs");
@@ -55,7 +55,7 @@ test(
       mkdirSync(join(cwd, "outputs"), { recursive: true });
       const child = spawn(process.execPath, [join(engine, "bridge.mjs")], {
         cwd,
-        env: { HOME: home, TMPDIR: tmpdir(), PATH: process.env.PATH },
+        env: { ...process.env, HOME: home, USERPROFILE: home, TMPDIR: tmpdir() },
         stdio: ["pipe", "pipe", "inherit"],
       });
       t.after(() => child.stdin.end());
@@ -87,7 +87,7 @@ test(
         ],
         {
           cwd: join(home, name),
-          env: { HOME: home, TMPDIR: tmpdir(), PATH: process.env.PATH },
+          env: { ...process.env, HOME: home, USERPROFILE: home, TMPDIR: tmpdir() },
           stdio: ["pipe", "pipe", "inherit"],
         },
       );

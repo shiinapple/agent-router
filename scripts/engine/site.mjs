@@ -1,18 +1,12 @@
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
 import { randomBytes, createHmac } from "node:crypto";
-import { homedir } from "node:os";
+import { state as root } from "./platform.mjs";
 import { join } from "node:path";
 import { aliases, capabilities } from "./adapters/catalog.mjs";
 import { createHash } from "node:crypto";
 import { readdirSync } from "node:fs";
 import { configure, settings } from "./providers.mjs";
 import http from "node:http";
-const root = join(
-  homedir(),
-  "Library",
-  "Application Support",
-  "WebAgentBridge",
-);
 const path = join(root, "active.json");
 const profiles = JSON.parse(
   readFileSync(new URL("profiles.json", import.meta.url)),
@@ -176,7 +170,7 @@ export function installer(site) {
   });
   server.listen(43183, "127.0.0.1", () =>
     console.log(
-      "Safari 安装链接（10 分钟内有效，勿分享）\nhttp://127.0.0.1:43183" +
+      "浏览器安装链接（10 分钟内有效，勿分享）\nhttp://127.0.0.1:43183" +
         route,
     ),
   );
