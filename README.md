@@ -21,19 +21,15 @@
 
 ## 交给 AI 安装
 
-把下面整段发给能操作你电脑的 AI 即可。建议先阅读安装计划。网页端需要你在 Safari 中登录和确认安装脚本。
+已经下载或克隆仓库？在能操作本机的 AI 编程助手里打开仓库目录，直接说一句：
 
-```text
-请帮我安装 https://github.com/shiinapple/agent-router 。
-先阅读 README.md 和 SECURITY.md，核对 macOS、Node.js 26、Git 和 Codex CLI。
-在临时目录克隆源码，检查脚本并运行测试，按 README 打包安装 Skill。
-如已有 agent-router 或 web_agent，停下来说明差异，不要覆盖。
-注册 web_agent stdio MCP，验证 tools/list 和 list_agents。
-询问我需要网页、API 还是本地模型，只配置我选择的渠道。
-网页只用 Safari 和 Tampermonkey，先和我确认站点，在我的电脑上生成配对脚本。
-不要把配对链接、脚本正文、密码或 API Key 发到聊天里。登录和密钥输入由我本人完成。
-不发送真实任务，不上传文件。最后说明安装位置、验证结果和还需要我操作的步骤。
-```
+> 请阅读根目录的 [AI_SETUP.md](AI_SETUP.md)，按里面的步骤帮我安装、配置并验证 agent-router。
+
+还没有下载？可以直接发：
+
+> 请克隆 https://github.com/shiinapple/agent-router ，阅读 AI_SETUP.md，帮我从头配置好。我用的是网页会员。
+
+AI 会检查已有安装，按你选的渠道配置。网页登录、扩展确认和密钥输入由你在本机完成。中途重启后可以让 AI 按手册继续验收。
 
 ## 手动安装
 
