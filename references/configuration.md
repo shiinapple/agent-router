@@ -1,14 +1,14 @@
-# 在这台 Mac 配置子代理
+# 在本机配置子代理
 
 ## 首选流程
 
-在 Finder 打开本 Skill 的 [setup.command](../scripts/setup.command)，或从终端运行以下命令。
+在终端执行以下命令。Windows 使用 PowerShell。macOS 也可在 Finder 打开 [setup.command](../scripts/setup.command)。
 
 ```sh
 node "$HOME/.agents/skills/agent-router/scripts/engine/agent.mjs" setup
 ```
 
-使用新的英文别名，输入服务端基础地址和准确模型 ID。向导不会发起推理请求。远程服务默认使用 keychain，最后由 macOS 的 security 命令在本机提示输入密钥。不要把真实密钥发送到聊天、网页、命令参数、JSON、日志或源码。配置保存在 ~/.config/agent-router/profiles.json，密钥条目按协议、基础地址和别名区分。更换密钥时改用下面命令，将 my-review 换成对应别名。
+使用新的英文别名，输入服务端基础地址和准确模型 ID。向导不会发起推理请求。Windows 和 Linux 的远程服务使用 env，macOS 默认使用 keychain，最后由 macOS 的 security 命令在本机提示输入密钥。不要把真实密钥发送到聊天、网页、命令参数、JSON、日志或源码。配置保存在 ~/.config/agent-router/profiles.json，密钥条目按协议、基础地址和别名区分。macOS 钥匙串更换密钥时改用下面命令，将 my-review 换成对应别名。
 
 ```sh
 node "$HOME/.agents/skills/agent-router/scripts/engine/agent.mjs" key my-review
@@ -24,7 +24,7 @@ node "$HOME/.agents/skills/agent-router/scripts/engine/agent.mjs" key my-review
 | gemini | Gemini 原生 generateContent，模型填裸 ID | https://generativelanguage.googleapis.com/v1beta |
 | ollama | 本机 Ollama 原生接口 | http://127.0.0.1:11434 |
 | studio | 本机 LM Studio 的兼容接口 | http://127.0.0.1:1234/v1 |
-| web | 已配对的 Safari 对话页 | 需填完整空白对话网址 |
+| web | 已配对的浏览器 对话页 | 需填完整空白对话网址 |
 
 基础地址需要版本前缀时保留它，不再附加 /chat/completions、/responses 或 /messages。密钥只会在实际请求时读取。出错时不自动重试或按其他服务的协议探测。API 默认超时 120 秒，单轮最多 4096 个输出 token。不同提供商的输出和推理参数可能不同，需按模型实际支持项设置。
 
@@ -60,9 +60,9 @@ profiles 是别名到服务的映射，roles 是角色名到提示词的映射�
 
 ## 网页接入
 
-页面匹配模板时直接按 README 运行 `--site`。网址和别名保存在本机，配对会写入 `~/.config/agent-router/profiles.json` 和 `~/Library/Application Support/WebAgentBridge/`。同名不同地址会停止，避免把任务改发到其他网站。
+页面匹配模板时直接按 README 运行 `--site`。网址和别名保存在本机，配对会写入 `~/.config/agent-router/profiles.json` 和本机配对目录（macOS 为 `~/Library/Application Support/WebAgentBridge/`，其他两端为 `~/.config/agent-router/bridge/`）。同名不同地址会停止，避免把任务改发到其他网站。
 
-例如 ChatGPT 风格页面只有发送按钮不同，在 Mac 终端当前目录创建 `my-site.json`，替换网址和按钮选择器。其余字段沿用模板。
+例如 ChatGPT 风格页面只有发送按钮不同，在终端当前目录创建 `my-site.json`，替换网址和按钮选择器。其余字段沿用模板。
 
 ```json
 {
@@ -77,7 +77,7 @@ profiles 是别名到服务的映射，roles 是角色名到提示词的映射�
 node "$HOME/.agents/skills/agent-router/scripts/engine/bridge.mjs" --pair ./my-site.json
 ```
 
-用 Safari 和 Tampermonkey 安装临时链接中的脚本，十分钟内有效，勿分享。安装后按 Control+C。修改配置后重新配对并更新脚本。完整字段见[通用模板](../scripts/engine/generic.json)。不要填写密码、Cookie 或带登录参数的链接。
+用[对应浏览器](../AI_SETUP.md)和 Tampermonkey 安装临时链接中的脚本，十分钟内有效，勿分享。安装后按 Control+C。修改配置后重新配对并更新脚本。完整字段见[通用模板](../scripts/engine/generic.json)。不要填写密码、Cookie 或带登录参数的链接。
 
 默认别名是模板名加 `-web`。旧用户可用 `gemini` 搭配 `gemini-web`、`chat` 搭配 `chatgpt-web`。若页面确实匹配原版 Neon 菜单或 Sol/Astra 滑杆，在 JSON 顶层加 `"usePreset": true` 恢复相应档位。默认使用当前模型，调用时省略 model 和 effort。用 `web_agent_status` 核对 choices，只有启用对应预设后才适用上面的 gemini-low 示例。
 

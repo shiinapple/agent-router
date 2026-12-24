@@ -34,3 +34,29 @@ test("中文 Word 生成及下载校验", {
   const out = await collect({ wanted, before: new Set() }, join(dir, "outputs"));
   assert.deepEqual(readFileSync(out), readFileSync(join(dir, wanted)));
 });
+
+test("本机模拟 API 验证环境变量认证及密钥脱敏", async t => {
+  const { createServer } = await import("node:http");
+  const { once } = await import("node:events");
+  const { validate, generate } = await import("./providers.mjs");
+  const env = "ROUTER_TEST_ONLY_KEY";
+  process.env[env] = "example-test-only";
+  const server = createServer((req, res) => {
+    req.resume();
+    const ok = req.url === "/v1/chat/completions" &&
+      req.headers.authorization === "Bearer example-test-only";
+    res.writeHead(ok ? 200 : 400);
+    res.end(JSON.stringify({ choices: [{ message: { content: "OK example-test-only" } }] }));
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => {
+    server.close();
+    delete process.env[env];
+  });
+  const profile = validate("demo", {
+    protocol: "chat", model: "demo", auth: "env", env,
+    url: "http://127.0.0.1:" + server.address().port + "/v1",
+  });
+  assert.equal(await generate("demo", profile, "test", []), "OK [已隐藏]");
+});

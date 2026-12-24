@@ -1,5 +1,11 @@
 # 变更记录
 
+## 三端独立安装
+
+- 新增 Windows 命名管道和本机凭据校验，Linux 与 macOS 共用 Unix socket。保留同一套调度、排队和会话协议。
+- 新增 Node 安装器和本机 MCP 检查，源码 ZIP 与 Git 副本使用相同命令。Windows 和 Linux 使用环境变量配置远程密钥。
+- 网址与模型档位分离，网页别名在本机配对时创建。Word 生成和校验使用 Python 3。
+
 ## 0.9.0 · 首次公开源码
 
 - 提供 stdio MCP、Agent Skill、命令行及 Safari 用户脚本模板 0.8.0。

@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { join, isAbsolute, win32 } from "node:path";
-import { existsSync, statSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, unlinkSync, statSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { randomBytes, createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 
@@ -44,10 +44,15 @@ export function pipeToken() {
   mkdirSync(state, { recursive: true, mode: 0o700 });
   const file = join(state, "ipc-token");
   if (!existsSync(file)) {
+    // Publish the complete token atomically when several clients start together.
+    const temp = file + "." + randomBytes(12).toString("hex");
+    writeFileSync(temp, randomBytes(32).toString("hex"), { flag: "wx", mode: 0o600 });
     try {
-      writeFileSync(file, randomBytes(32).toString("hex"), { flag: "wx", mode: 0o600 });
+      linkSync(temp, file);
     } catch (e) {
       if (e.code !== "EEXIST") throw e;
+    } finally {
+      unlinkSync(temp);
     }
   }
   const token = readFileSync(file, "utf8");

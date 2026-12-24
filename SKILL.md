@@ -5,7 +5,7 @@ description: Configure or delegate authorized tasks to web, API or local models,
 
 # 子代理调度
 
-使用 agent-router 调用网页模型或油猴脚本时，只能使用 Safari。打开网页、配对、检查登录、下载和排障都不得启动或操作 Chrome，也不要通过默认浏览器打开链接。Safari 不可用时说明原因，不切换浏览器。
+网页操作始终使用已配对的浏览器。macOS 只用 Safari，禁止切换到 Chrome 或默认浏览器。Windows 默认 Edge，Linux 默认 Firefox，两者优先使用用户通过 AGENT_ROUTER_BROWSER 指定的程序。打开网页、配对、登录检查、下载和排障保持同一浏览器及用户配置。不可用时说明原因，不自动切换。安装或迁移时读取 [AI 安装手册](AI_SETUP.md)。
 
 先确认用户指定的接收方、材料和任务。使用已授权的渠道。配置存在只表示可选，不能据此把项目、私有文件、聊天历史或密钥发给第三方。用户仅要求配置时不发真实任务。需要新建别名、选择密钥来源或接入新网页时读 [配置说明](references/configuration.md)。
 
@@ -30,7 +30,7 @@ description: Configure or delegate authorized tasks to web, API or local models,
 
 - 同一工作区内，相同 requestId 和相同请求参数复用原任务，reused=true 时不要重发。附件以首次提交的快照为准。即使文件同名，内容修改后也要新建轮次和 requestId。中断后先查 `web_agent_status` 的 jobs。记录过期或调度进程重启后，不能靠原编号保证去重。
 - queued 可用 cancel=true 取消。running 看 stage 和 deadline。done 读取 result，canReply=true 表示还有可用会话。过期、被回收或已追问过的轮次不能用来续问。expired 和 cancelled 未派发。失败、超时或发送状态不明时先核对原网页。若已回答，读取原文。不要重复发送、自动换站或重传材料。
-- 仅在 attention=foreground 且已获 Safari 操作授权、无其他前台操作时，按 jobId 前八位核对 Codex 按钮，检查对应标签。不得因后台暂停而再按发送。priority 取 0 后台、1 普通、2 紧急。已派发任务不抢占。
+- 仅在 attention=foreground 且已获 浏览器 操作授权、无其他前台操作时，按 jobId 前八位核对 Codex 按钮，检查对应标签。不得因后台暂停而再按发送。priority 取 0 后台、1 普通、2 紧急。已派发任务不抢占。
 - 无需追问时传 keepSession=false。自动网页空闲会话最多保留 60 分钟。异步结果完成后保留 60 分钟。都只在内存中。遇到进程退出或页面变化先说明上下文中断。详情见[验证与运行边界](references/verification.md)。
 
 ## 其他调用方式
@@ -44,5 +44,5 @@ description: Configure or delegate authorized tasks to web, API or local models,
 仅从工作区 outputs 直属普通文件中逐个点名上传已授权的材料，禁止上传 .env、密钥和会话凭据。CLI 以当前工作目录为准。MCP 默认使用启动目录，AGENT_ROUTER_OUTPUTS 可覆盖。共享同一文件根目录的客户端能看到同一批任务。旧版 MCP 根目录不明确时改用 CLI。
 
 - uploadNames 最多五个文件，合计 5 MiB。网页支持 txt、md、csv、pdf、docx、png、jpg，具体受站点限制。API 将 UTF-8 的 txt、md、csv 作为文字传输，输入含历史最多约 256 KB、12 轮。
-- receive 省略时直接回复，md、txt、csv 保存正文。local-docx 保留 Markdown 并在本机生成基础排版 Word。docx、pdf 仅用于网页独立单轮原始下载。若 Safari 没有落盘，核对随机文件名再通过界面下载，调用 receive_web_file 收件，无需重复发送。
-- 控制并发不超过四个任务。Safari 后台标签可能延迟。只有网站已配对、当前账号可用且浏览器脚本能确认页面状态时才能自动操作。必要时查看目标标签。
+- receive 省略时直接回复，md、txt、csv 保存正文。local-docx 保留 Markdown 并在本机生成基础排版 Word。docx、pdf 仅用于网页独立单轮原始下载。若 浏览器 没有落盘，核对随机文件名再通过界面下载，调用 receive_web_file 收件，无需重复发送。
+- 控制并发不超过四个任务。浏览器 后台标签可能延迟。只有网站已配对、当前账号可用且浏览器脚本能确认页面状态时才能自动操作。必要时查看目标标签。
