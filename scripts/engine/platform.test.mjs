@@ -60,3 +60,16 @@ test("本机模拟 API 验证环境变量认证及密钥脱敏", async t => {
   });
   assert.equal(await generate("demo", profile, "test", []), "OK [已隐藏]");
 });
+
+test("Chrome 必须显式选择，三端均保持完整任务网址", () => {
+  const env = { AGENT_ROUTER_BROWSER: "chrome", ProgramFiles: "C:\\Program Files" };
+  const url = "https://example.invalid/chat#web-agent=example";
+  assert.deepEqual(browserCommand(url, "darwin", env),
+    ["/usr/bin/open", ["-g", "-a", "Google Chrome", url]]);
+  assert.deepEqual(browserCommand(url, "win32", env),
+    ["C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", [url]]);
+  const [file, args] = browserCommand(url, "linux", env);
+  assert.match(file, /google-chrome(-stable)?$/);
+  assert.deepEqual(args, [url]);
+  assert.equal(browserCommand(url, "darwin", {})[1][2], "Safari");
+});

@@ -13,6 +13,21 @@ export const python = windows ? "python.exe" : "python3";
 
 export function browserCommand(url, os = process.platform, env = process.env) {
   if (new URL(url).protocol !== "https:") throw Error("需要 HTTPS 地址");
+  if (env.AGENT_ROUTER_BROWSER === "chrome") {
+    if (os === "darwin") return ["/usr/bin/open", ["-g", "-a", "Google Chrome", url]];
+    if (os === "linux") {
+      const paths = ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/opt/google/chrome/google-chrome"];
+      return [paths.find(existsSync) ?? paths[0], [url]];
+    }
+    if (os === "win32") {
+      const paths = [env.ProgramFiles, env.LOCALAPPDATA, env["ProgramFiles(x86)"]]
+        .filter(Boolean)
+        .map(dir => win32.join(dir, "Google", "Chrome", "Application", "chrome.exe"));
+      const file = paths.find(existsSync) ?? paths[0];
+      if (!file) throw Error("找不到 Chrome 安装目录");
+      return [file, [url]];
+    }
+  }
   if (os === "darwin") return ["/usr/bin/open", ["-g", "-a", "Safari", url]];
   if (os !== "linux" && os !== "win32") throw Error("不支持的桌面系统");
   const win = os === "win32";

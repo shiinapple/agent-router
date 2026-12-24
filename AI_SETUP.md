@@ -17,7 +17,7 @@ codex mcp get web_agent
 
 | Node 平台 | 网页模式使用的浏览器 | 远程 API | 配对目录，相对用户主目录 |
 | --- | --- | --- | --- |
-| darwin | 只用 Safari | keychain 或 env | Library/Application Support/WebAgentBridge |
+| darwin | 默认 Safari | keychain 或 env | Library/Application Support/WebAgentBridge |
 | win32 | 默认 Microsoft Edge | env | .config/agent-router/bridge |
 | linux | 默认 /usr/bin/firefox | env | .config/agent-router/bridge |
 
@@ -27,7 +27,15 @@ Windows 和 Linux 需要桌面会话才能使用网页模式。按用户选择�
 node --input-type=module -e "import {browserCommand} from './scripts/engine/platform.mjs'; console.log(browserCommand('https://example.invalid/')[0])"
 ```
 
-Windows 和 Linux 使用其他浏览器时，给启动 MCP 的进程设置 AGENT_ROUTER_BROWSER，值是浏览器程序绝对路径，不包含参数。自定义下载目录用 AGENT_ROUTER_DOWNLOADS 的绝对路径。注册前通过 codex mcp add --help 核对 --env 用法，在 -- 前加入参数，例如 `--env "AGENT_ROUTER_BROWSER=/usr/bin/chromium"`。终端使用 CLI 时也要设置相同变量。已有调度进程沿用启动时环境，等任务完成、会话释放和进程空闲退出后再验证。macOS 固定用 Safari，缺少 Safari 不自动切换。API 和本地模型无需安装浏览器扩展。
+Windows 和 Linux 使用其他浏览器时，给启动 MCP 的进程设置 AGENT_ROUTER_BROWSER，值是浏览器程序绝对路径，不包含参数。自定义下载目录用 AGENT_ROUTER_DOWNLOADS 的绝对路径。注册前通过 codex mcp add --help 核对 --env 用法，在 -- 前加入参数，例如 `--env "AGENT_ROUTER_BROWSER=/usr/bin/chromium"`。终端使用 CLI 时也要设置相同变量。已有调度进程沿用启动时环境，等任务完成、会话释放和进程空闲退出后再验证。macOS 默认使用 Safari，不自动切换。API 和本地模型无需安装浏览器扩展。
+
+### 用户选择 Chrome 时
+
+三个系统都支持显式指定 `AGENT_ROUTER_BROWSER=chrome`。遵守用户已有的浏览器限制。仅在用户选择 Chrome 时，在下方 add 命令的 web_agent 后、-- 前加入 `--env AGENT_ROUTER_BROWSER=chrome`。PowerShell 当前终端用 `$env:AGENT_ROUTER_BROWSER = "chrome"`，Bash 和 zsh 用 `export AGENT_ROUTER_BROWSER=chrome`。再运行上面的路径检查。macOS 通过 open 指定 Google Chrome，Windows 和 Linux 检查常见安装位置，非标准位置使用程序绝对路径。确认实际打开的配置文件与登录和配对时相同。没有确认时不要发送任务。
+
+### 扩展和网页准备
+
+请用户在选定浏览器打开空白聊天页并登录。先检查已有扩展，缺少时引导用户在 [Tampermonkey 官网](https://www.tampermonkey.net/) 选择对应商店并确认安装。Chrome 和 Edge 在扩展详情检查「允许用户脚本」，没有此项时参考[官方授权说明](https://www.tampermonkey.net/faq.php#Q209)。不得擅自修改浏览器安全设置。安装扩展和安装配对脚本是两次独立确认。
 
 ## 2. 测试、安装并注册
 
@@ -77,6 +85,10 @@ node "$engine/bridge.mjs" --site "$site" gemini
 
 4. 默认生成 gemini-web 等别名，可在模板后追加自定义别名。用选定浏览器打开本机临时链接，核对匹配范围，让用户确认安装。不要把链接或脚本贴到聊天、日志或仓库。链接十分钟失效。安装后停止本次安装服务，刷新空白页。用户完成后从这里继续。
 5. 页面只有个别元素不同，由你在仓库外创建仅本人可读的 JSON，按[选择器示例](references/configuration.md#网页接入)只覆盖差异，使用 `node "$engine/bridge.mjs" --pair ./my-site.json`。默认沿用当前模型。确认菜单与档位吻合且用户要求切换时才启用 usePreset。页面流程不同则说明缺失的适配。
+
+### 判断是否需要新适配
+
+先复用现有模板。获准查看页面时，核对可见编辑器、发送按钮和回复容器。空白页可能没有回复，发送按钮也可能在输入前隐藏，标为待验证。优先选择稳定的 data-testid、aria-label 和语义属性，避免屏幕坐标、动态类名和元素序号。缩放或窗口宽度变化时先检查控件是否折叠。多个候选无法区分时停止，不试点发送。用户明确授权短消息测试后再验收回复提取。附件、菜单和模型切换单独验证。只保留必要的选择器差异，不保存页面正文。
 
 ## 4. API 或本机模型
 

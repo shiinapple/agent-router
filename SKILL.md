@@ -5,7 +5,7 @@ description: Configure or delegate authorized tasks to web, API or local models,
 
 # 子代理调度
 
-网页操作始终使用已配对的浏览器。macOS 只用 Safari，禁止切换到 Chrome 或默认浏览器。Windows 默认 Edge，Linux 默认 Firefox，两者优先使用用户通过 AGENT_ROUTER_BROWSER 指定的程序。打开网页、配对、登录检查、下载和排障保持同一浏览器及用户配置。不可用时说明原因，不自动切换。安装或迁移时读取 [AI 安装手册](AI_SETUP.md)。
+网页操作始终使用已配对的浏览器。macOS 默认 Safari。遵守用户的浏览器限制。三端仅在用户明确选择 Chrome 时设置 AGENT_ROUTER_BROWSER=chrome。Windows 默认 Edge，Linux 默认 Firefox，两者优先使用用户通过 AGENT_ROUTER_BROWSER 指定的程序。打开网页、配对、登录检查、下载和排障保持同一浏览器及用户配置。不可用时说明原因，不自动切换。安装或迁移时读取 [AI 安装手册](AI_SETUP.md)。
 
 先确认用户指定的接收方、材料和任务。使用已授权的渠道。配置存在只表示可选，不能据此把项目、私有文件、聊天历史或密钥发给第三方。用户仅要求配置时不发真实任务。需要新建别名、选择密钥来源或接入新网页时读 [配置说明](references/configuration.md)。
 

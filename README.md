@@ -6,6 +6,14 @@
 
 [配置模型](references/configuration.md) · [运行边界](references/verification.md) · [安全说明](SECURITY.md)
 
+## 网页会员先做什么？
+
+1. 在平时用的浏览器里打开中转站，自己登录，切到空白对话页。告诉 AI 浏览器名称和不含凭据的入口地址。无需提供密码、Cookie 或旧对话。
+2. 如果还没有 [Tampermonkey（油猴）](https://www.tampermonkey.net/)，可以等 AI 引导你从官方商店安装。Chrome 和 Edge 用户按[官方说明](https://www.tampermonkey.net/faq.php#Q209)检查用户脚本权限。扩展装一次即可。
+3. 按下方提示交给 AI。配对时在同一个浏览器配置文件里确认安装本站脚本。换电脑、浏览器配置文件或站点时需要重新确认，通常不用重写脚本。仅使用 API 或本机模型可跳过以上步骤。
+
+例如直接说「按 AI_SETUP.md 帮我安装。我已在 Chrome 登录，页面是 ChatGPT 风格，请先检查能否复用模板。」
+
 ## 接自己的订阅网页
 
 页面结构相同，选一个模板并输入网址即可，源码不用改。每个人在自己的浏览器 登录和安装脚本。仓库不提供账号或订阅额度。
@@ -41,7 +49,7 @@ AI 会检查已有安装，按你选的渠道配置。网页登录、扩展确�
 | Linux | Bash | /usr/bin/firefox | 专用环境变量 |
 | macOS | zsh | Safari | 钥匙串或专用环境变量 |
 
-Windows 和 Linux 可通过 `AGENT_ROUTER_BROWSER` 指定安装脚本的浏览器程序绝对路径。详细注册方式见 [AI 安装手册](AI_SETUP.md)。macOS 只使用 Safari。API 或本机模型无需浏览器。
+Windows 和 Linux 可通过 `AGENT_ROUTER_BROWSER` 指定安装脚本的浏览器程序绝对路径。详细注册方式见 [AI 安装手册](AI_SETUP.md)。三端均可显式选择 Chrome，macOS 默认 Safari。API 或本机模型无需浏览器。
 
 ### 1. 安装
 
