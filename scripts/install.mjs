@@ -22,6 +22,8 @@ const files = [
   "references/configuration.md",
   "references/verification.md",
   "scripts/check.mjs",
+  "scripts/selftest.mjs",
+  "scripts/engine/recovery.test.mjs",
   "scripts/engine/LICENSE",
   "scripts/engine/adapters/catalog.mjs",
   "scripts/engine/adapters/chat.js",

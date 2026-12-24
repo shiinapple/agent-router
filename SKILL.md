@@ -9,6 +9,10 @@ description: Configure or delegate authorized tasks to web, API or local models,
 
 先确认用户指定的接收方、材料和任务。使用已授权的渠道。配置存在只表示可选，不能据此把项目、私有文件、聊天历史或密钥发给第三方。用户仅要求配置时不发真实任务。需要新建别名、选择密钥来源或接入新网页时读 [配置说明](references/configuration.md)。
 
+## 功能自检
+
+用户要求检查可靠性，或首次安装、升级、修改适配器后，使用本 Skill 的 scripts/selftest.mjs。执行 `node "$HOME/.agents/skills/agent-router/scripts/selftest.mjs" --report agent-router-check.md`，其他路径按实际安装位置替换。选择未占用的报告名。按 [验收流程](AI_SETUP.md#5-验收和交接) 分项报告，区分客户端重连与后台重启。正常对话无需每轮跑测试。
+
 ## 常用流程
 
 1. 确认接收方。首次用 `list_agents` 核对别名、地址和角色。网页同时用 `web_agent_status` 核对 sites、choices、defaultModel。名称可出现在站点选项中。结合大小写、全半角、昵称、读音和上文判断。讨论 Gemini 时，“Git mini、neural law”可能指 Neon low。仅在目标唯一、任务已获授权时承接“再看看”“搞吧”。有歧义先确认。列表不能证明登录或额度可用。

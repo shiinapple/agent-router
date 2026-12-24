@@ -12,3 +12,4 @@ my-site.json
 *.key
 .config/
 Library/
+agent-router-check*.md

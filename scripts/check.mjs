@@ -17,7 +17,7 @@ try {
   await rpc(1,'initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'check',version:'1'}});
   send({method:'notifications/initialized'});
   const {tools} = await rpc(2,'tools/list',{});
-  for (const name of ['list_agents','web_agent_status'])
+  for (const name of ['list_agents','web_agent_status','submit_web_task','web_task_result','ask_agent'])
     assert.ok(tools.some(t => t.name === name));
   const result = await rpc(3,'tools/call',{name:'list_agents',arguments:{}});
   assert.ok(Array.isArray(JSON.parse(result.content[0].text).profiles));

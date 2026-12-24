@@ -21,7 +21,7 @@ test("浏览器固定到选定程序，网址保持单一参数", () => {
 });
 
 test("中文 Word 生成及下载校验", {
-  skip: spawnSync(python, ["--version"]).status !== 0,
+  skip: spawnSync(python, ["--version"]).status !== 0 && "未找到可用的 Python 3",
 }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "router files-"));
   process.env.AGENT_ROUTER_DOWNLOADS = dir;
@@ -72,4 +72,35 @@ test("Chrome 必须显式选择，三端均保持完整任务网址", () => {
   assert.match(file, /google-chrome(-stable)?$/);
   assert.deepEqual(args, [url]);
   assert.equal(browserCommand(url, "darwin", {})[1][2], "Safari");
+});
+
+test("附件：多文件按顺序取快照，拒绝跨目录、错误站点、重复文件和超额", async () => {
+  const { writeFileSync } = await import("node:fs");
+  const { prepareMany } = await import("./files.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "router-attachment-"));
+  const target = "https://files.invalid/";
+  const send = uploadNames => prepareMany({ target, uploadNames }, target, dir);
+  writeFileSync(join(dir, "a.md"), "甲");
+  writeFileSync(join(dir, "b.txt"), "乙");
+  const { files } = send(["b.txt", "a.md"]);
+  writeFileSync(join(dir, "b.txt"), "changed");
+  assert.deepEqual(files.map(f => Buffer.from(f.base64, "base64").toString()), ["乙", "甲"]);
+  assert.throws(() => send(["../a.md"]), /单个文件/);
+  assert.throws(() => send(["a.md", "a.md"]), /不重复/);
+  assert.throws(() => prepareMany({ target, uploadNames: ["a.md"] }, "https://other.invalid/", dir), /未批准/);
+  writeFileSync(join(dir, "big.txt"), Buffer.alloc(5 * 1024 * 1024));
+  assert.throws(() => send(["big.txt", "a.md"]), /合计超过/);
+});
+
+test("收件：保存完整的 Markdown、CSV、TXT，拒绝截断或覆盖已有文件", async () => {
+  const { saveText } = await import("./files.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "router-save-"));
+  const id = "audit-123456789a";
+  for (const ext of ["md", "csv", "txt"]) {
+    const save = text => saveText(id + "." + ext, text, false, dir);
+    assert.throws(() => save("BEGIN-" + id + "\n不完整"), /边界/);
+    const full = "BEGIN-" + id + "\n完整\nEND-" + id;
+    assert.equal(readFileSync(save(full), "utf8"), "完整\n");
+    assert.throws(() => save(full), { code: "EEXIST" });
+  }
 });
