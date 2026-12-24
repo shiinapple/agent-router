@@ -21,3 +21,11 @@ jobs:
         with:
           python-version: '3.13'
       - run: node --test --test-timeout=45000 "scripts/engine/*.test.mjs"
+      - name: Install and verify the local bridge
+        shell: pwsh
+        run: |
+          node scripts/install.mjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node "$HOME/.agents/skills/agent-router/scripts/check.mjs"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node "$HOME/.agents/skills/agent-router/scripts/engine/agent.mjs" status

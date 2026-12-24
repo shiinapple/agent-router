@@ -1,142 +1,103 @@
 # AI 安装手册
 
-当用户说「按 AI_SETUP.md 帮我配置好」时，由你在用户授权的电脑上完成以下流程。默认目标是 macOS 上的 Codex、agent-router Skill 和 web_agent MCP。安装这一个仓库即可。不要在安装过程中把本手册当成调用外部模型的授权。
+用户说「按 AI_SETUP.md 配置好」时，由你在用户授权的电脑上执行以下步骤，直到安装、注册、配置和验证完成。每台电脑独立运行。不要从另一台机器拷贝登录状态、生成的脚本、配对目录或 API 密钥。安装授权不包含发送真实任务。
 
-## 1. 先识别现场
+## 1. 识别系统和需求
 
-在仓库根目录阅读 SECURITY.md、README.md、SKILL.md 和 references/configuration.md。优先使用用户打开的副本，包括用户自己的 fork。只有用户给了仓库链接且本机没有副本时才克隆到新的临时目录。检查来源、工作树及将要执行的脚本，不把本地改动推到 GitHub。
+打开用户选定的仓库或解压后的源码目录。优先使用用户的 fork，只有用户给了链接且没有副本时才克隆。阅读 SECURITY.md、SKILL.md、references/configuration.md 和要执行的脚本。核对来源和工作树，不要替用户提交或覆盖改动。以下命令在仓库根目录执行，Windows 用原生 PowerShell，Linux 用 Bash，macOS 用 zsh。不要混用 WSL 和 Windows 的路径或进程。
 
 ```sh
-uname -s
-command -v git node unzip codex
-node --version
-git status --short
-git rev-parse --short HEAD
+node -p "JSON.stringify([process.platform, process.version, process.execPath, require('node:os').homedir()])"
 codex mcp get web_agent
 ```
 
-- 以 Node.js 26 为已验证环境。先找已安装的版本，缺依赖时按用户授权用已有包管理器补齐，优先使用独立路径，保留其他项目的默认版本。只在需要本地 Word 导出时检查 Python 3。无需 npm install。
-- 非 macOS 不照搬 Safari 和钥匙串步骤。其他客户端按其实际配置方式注册 stdio，先确认支持的 Skill 路径。没有终端权限时说明缺少的能力。
-- 若只有下载的源码 ZIP，没有 Git 历史，不能运行 git archive。核对来源和文件完整性后采用第 2 节的 ZIP 分支。不要擅自用上游版本替换用户副本。
-- 检查已有安装、符号链接、MCP 命令和别名。相同配置直接复用。已有版本不同，说明差异和影响，获得升级授权后备份再修改。不要打印整个客户端配置、密钥或配对目录内容。
+- 缺少 Node 时先用系统信息判断平台，按授权使用现有包管理器补齐 Node.js 26，保留其他项目的默认版本。源码 ZIP 无需 Git。无需 npm install、Bash 模拟器或系统 unzip。生成或校验 Word 文档需要 Python 3，Windows 检查 python.exe，其他系统检查 python3。
+- 默认客户端是 Codex。缺少 CLI 时先确认用户实际使用的客户端，按其支持的 stdio 和 Skill 路径配置。区分未注册、权限不足和配置损坏。
+- 只问缺少的信息。例如「你用网页登录的会员、API，还是本机模型？网页请给空白聊天页地址和界面类型。API 或本机模型请给协议、基础地址和模型名。不要发密码或密钥。」只说会员时先确认是否网页聊天。等待时可完成公共步骤。
 
-从用户的话和已有配置中提取目标。信息不足时只问一次，例如「你用的是网页登录的会员、API，还是本机模型？网页给我空白对话页地址和界面类型就行。API 或本机模型请告诉我协议、基础地址和模型名。不要发密码或密钥。」用户只说了订阅会员时，先确认是否在网页聊天，别假定有 API 权限。等待时可完成公共步骤。
+| Node 平台 | 网页模式使用的浏览器 | 远程 API | 配对目录，相对用户主目录 |
+| --- | --- | --- | --- |
+| darwin | 只用 Safari | keychain 或 env | Library/Application Support/WebAgentBridge |
+| win32 | 默认 Microsoft Edge | env | .config/agent-router/bridge |
+| linux | 默认 /usr/bin/firefox | env | .config/agent-router/bridge |
 
-## 2. 安装公共部分
-
-在仓库根目录执行，命令分块运行时重新设置变量。检查每步退出码，失败就先定位原因。测试使用模拟数据。
+Windows 和 Linux 需要桌面会话才能使用网页模式。按用户选择核对浏览器路径，默认 Windows 路径在 Program Files (x86) 下的 Microsoft/Edge/Application/msedge.exe。可执行下列命令查看将启动的程序，不会打开网页。
 
 ```sh
-node --test --test-timeout=45000 scripts/engine/*.test.mjs
+node --input-type=module -e "import {browserCommand} from './scripts/engine/platform.mjs'; console.log(browserCommand('https://example.invalid/')[0])"
 ```
 
-Git 副本测试通过后运行以下命令。打包读取 HEAD，若有未提交的安装文件改动，先说明差异，不要替用户提交或丢弃改动。已有同名压缩包先保留。
+Windows 和 Linux 使用其他浏览器时，给启动 MCP 的进程设置 AGENT_ROUTER_BROWSER，值是浏览器程序绝对路径，不包含参数。自定义下载目录用 AGENT_ROUTER_DOWNLOADS 的绝对路径。注册前通过 codex mcp add --help 核对 --env 用法，在 -- 前加入参数，例如 `--env "AGENT_ROUTER_BROWSER=/usr/bin/chromium"`。终端使用 CLI 时也要设置相同变量。已有调度进程沿用启动时环境，等任务完成、会话释放和进程空闲退出后再验证。macOS 固定用 Safari，缺少 Safari 不自动切换。API 和本地模型无需安装浏览器扩展。
+
+## 2. 测试、安装并注册
+
+逐条运行，检查退出码。失败先找原因，不要继续执行依赖失败步骤的命令。
 
 ```sh
-sh scripts/package.sh
+node --test --test-timeout=45000 "scripts/engine/*.test.mjs"
+node scripts/install.mjs
 ```
 
-仅在目标不存在时执行首次安装。已安装时比较关键源码和适配器，再决定是否跳过。
+安装器只复制清单中的文件，目标为用户主目录下的 .agents/skills/agent-router。已存在时先比较文件版本、链接和 MCP 路径。相同则跳过安装。版本不同先说明影响，获升级授权后备份旧目录再安装，保留本机配置。不要把 MCP 指向临时副本。
 
-```sh
-dest="$HOME/.agents/skills/agent-router"
-engine="$dest/scripts/engine"
-(
-  set -eu
-  test ! -e "$dest" && test ! -L "$dest"
-  mkdir -p "$HOME/.agents/skills"
-  unzip -qn dist/agent-router.zip -d "$HOME/.agents/skills"
-  test -f "$dest/SKILL.md"
-  node "$engine/agent.mjs" list
-)
+**Windows PowerShell** 中设置变量，确认没有 web_agent 时才运行 add。
+
+```powershell
+$skill = Join-Path $HOME '.agents/skills/agent-router'
+$engine = Join-Path $skill 'scripts/engine'
+$nodePath = (Get-Command node.exe).Source
+codex mcp add web_agent -- "$nodePath" "$engine/bridge.mjs"
 ```
 
-**源码 ZIP 分支**也要先测试并检查目标不存在。用 scripts/package.sh 的文件清单，在临时目录按原结构组装 agent-router/，排除本机配置、生成脚本、凭据、符号链接和额外文件。核对后移到上述目标，再运行 list。无法核实文件来源时，请用户提供对应仓库地址或可信发布包。
-
-仅当确认 web_agent 尚未注册时执行 add。若 get 报的是权限或配置错误，先修复原因。
+**Linux 和 macOS** 中设置变量，确认没有 web_agent 时才运行 add。
 
 ```sh
-engine="$HOME/.agents/skills/agent-router/scripts/engine"
+skill="$HOME/.agents/skills/agent-router"
+engine="$skill/scripts/engine"
 codex mcp add web_agent -- "$(command -v node)" "$engine/bridge.mjs"
-codex mcp get web_agent
 ```
 
-核对命令指向可执行的 Node 绝对路径，参数指向安装目录，不能指向临时副本。其他 stdio 客户端使用相同命令和参数。继续配置选定渠道。
+后续步骤在同一终端执行。切换终端只重新设置变量。其他客户端的 stdio command 是 Node 绝对路径，args 只有 bridge.mjs 绝对路径。检查已注册的命令和参数。
+
+```sh
+codex mcp get web_agent
+node "$skill/scripts/check.mjs"
+node "$engine/agent.mjs" list
+```
 
 ## 3. 网页会员
 
-1. 只用 Safari。确认目标是用户授权的 HTTPS 空白聊天页，排除会话 ID、凭据、查询参数和片段。让用户在 Safari 完成登录、验证码和扩展授权。Safari 不可用时保留公共安装进度。不要提取 Cookie。
-2. 根据编辑器、发送按钮和回复区域选模板。Gemini 风格用 gemini，ChatGPT 用 chat，Claude 用 claude，其他先用 generic。只在获准查看网页时检查 DOM，避免读取对话内容。不能仅凭域名判断模型。
-3. 先用 agent.mjs list 和 bridge.mjs --status 检查本机记录。已配对且脚本正常时跳过重新配对。同名对应不同网址时另取别名。同一网址重配会更新站点记录，先确认旧脚本的影响。
-4. 在用户可见的 Mac 本地交互终端运行下面的示例，按实际模板替换 gemini。用本机终端接收安装链接，别把链接或脚本正文贴入 AI 对话、日志或工单。若执行工具会回传链接，让用户在本机终端执行这一小步。
+1. 核对用户授权的 HTTPS 空白聊天页，排除登录参数、会话 ID 和片段。只在选定浏览器安装并启用 Tampermonkey。让用户本人登录和完成验证码、扩展授权。不要读取 Cookie。检查扩展有目标站点和本机通信权限。
+2. 依据网页结构选择 gemini、chat、claude 或 generic。只在已获准时查看编辑器、发送按钮和回复区域，不读无关对话。先用 list 和下方 --status 检查记录，配对正常则跳过。同名不同站点要换别名，同一站点重新配对前核对旧脚本的影响。
+3. 在用户可见的本地交互终端读入地址。Windows 运行 `$site = Read-Host 'HTTPS URL'`，Linux 和 macOS 运行 `read -r site` 后输入网址。以下示例按实际模板替换 gemini。若工具会把临时链接回传到聊天，让用户在本机终端执行配对这一步。
 
 ```sh
-engine="$HOME/.agents/skills/agent-router/scripts/engine"
-printf '空白聊天页 HTTPS 地址：'
-read -r site
 node "$engine/bridge.mjs" --site "$site" gemini
 ```
 
-5. 配对会自动创建 gemini-web 等别名。需要自定义别名时在模板后追加别名。用户在 Safari 中打开终端显示的本机链接，核对匹配范围，在 Tampermonkey 确认安装并启用。十分钟后链接失效。安装完成停止本次安装服务，刷新空白页。用户完成后从这里继续，不重复安装。
-6. 若只有个别元素不同，由你在仓库外创建仅当前用户可读的 JSON，按 [选择器示例](references/configuration.md#网页接入) 只覆盖不同字段，用 --pair 代替 --site。保持当前模型，只有确认菜单和档位相符且用户需要切换时才启用 usePreset。页面流程完全不同就具体说明缺失的适配，不能把配对记录当作可用证明。
+4. 默认生成 gemini-web 等别名，可在模板后追加自定义别名。用选定浏览器打开本机临时链接，核对匹配范围，让用户确认安装。不要把链接或脚本贴到聊天、日志或仓库。链接十分钟失效。安装后停止本次安装服务，刷新空白页。用户完成后从这里继续。
+5. 页面只有个别元素不同，由你在仓库外创建仅本人可读的 JSON，按[选择器示例](references/configuration.md#网页接入)只覆盖差异，使用 `node "$engine/bridge.mjs" --pair ./my-site.json`。默认沿用当前模型。确认菜单与档位吻合且用户要求切换时才启用 usePreset。页面流程不同则说明缺失的适配。
 
 ## 4. API 或本机模型
 
-仅在用户选择此渠道时执行。此分支无需网页扩展。已有同名同目标配置直接复用，先核对协议、模型和密钥来源。
+只配置选定渠道。已有配置先核对别名、协议、目标、模型和认证方式，匹配则复用。
 
 ```sh
-node "$HOME/.agents/skills/agent-router/scripts/engine/agent.mjs" setup
+node "$engine/agent.mjs" setup
 ```
 
-向导需要真实 TTY。按顺序填入英文别名、协议、基础网址、角色、准确模型 ID、认证方式、可选环境变量名、输出上限。按 [协议表](references/configuration.md) 处理版本路径，避免重复追加方法名。核对摘要后输入 yes。远程优先 keychain，由用户在本机安全提示中输入密钥。使用 env 只填写以 _KEY 结尾的专用变量名，并确认客户端能继承。none 仅限无认证的回环服务。不要把密钥交给 AI 或写入命令行。向导中断后重新检查别名再继续。
+向导需要真实 TTY。按顺序填入英文别名、[协议](references/configuration.md)、基础网址、角色、准确模型 ID、认证方式、可选变量名和输出上限。不要重复追加接口方法名，核对摘要后输入 yes。使用 keychain 时用户在本机安全提示中输入密钥。env 只填写以 _KEY 结尾的专用变量名，由用户通过本机安全方式配置变量。确保启动客户端的进程能继承它，检查是否存在时不要输出值。不要在命令参数、MCP 注册参数、聊天或配置文件里放密钥。none 仅用于无认证回环服务。
 
 ## 5. 验收和交接
 
-先从安装目录核对别名和网页站点。只向用户报告本次目标。
-
 ```sh
-engine="$HOME/.agents/skills/agent-router/scripts/engine"
+node "$skill/scripts/check.mjs"
 node "$engine/agent.mjs" list
 node "$engine/bridge.mjs" --status
+node "$engine/agent.mjs" status
 ```
 
-让客户端重新连接 MCP。若需重启当前聊天所在的客户端，先交代进度和恢复点，让用户重开会话后说「按 AI_SETUP.md 从第 5 节继续验收」。检查 tools/list 包含 list_agents 和 web_agent_status，实际调用 list_agents 核对别名、协议、目标和模型。网页还要调用 web_agent_status 对照 sites、choices、defaultModel，核对 paired 和 Safari 扩展状态。
-
-如果当前会话尚未加载 MCP，可先在同一终端直接验证本机桥接。下面只检查工具发现和配置读取，不输出站点或密钥。
-
-```sh
-engine="$HOME/.agents/skills/agent-router/scripts/engine"
-node --input-type=module - "$engine/bridge.mjs" <<'NODE'
-import { spawn } from 'node:child_process';
-import { createInterface } from 'node:readline';
-import assert from 'node:assert/strict';
-const child = spawn(process.execPath, [process.argv[2]], { stdio: ['pipe','pipe','inherit'] });
-const lines = createInterface({input: child.stdout})[Symbol.asyncIterator]();
-const timer = setTimeout(() => child.kill(), 10000);
-const send = msg => child.stdin.write(JSON.stringify({jsonrpc:'2.0', ...msg}) + '\n');
-async function rpc(id, method, params) {
-  send({id, method, params});
-  const msg = JSON.parse((await lines.next()).value);
-  assert.equal(msg.id, id);
-  assert.ok(msg.result && !msg.result.isError);
-  return msg.result;
-}
-try {
-  await rpc(1,'initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'check',version:'1'}});
-  send({method:'notifications/initialized'});
-  const {tools} = await rpc(2,'tools/list',{});
-  for (const name of ['list_agents','web_agent_status'])
-    assert.ok(tools.some(t => t.name === name));
-  const result = await rpc(3,'tools/call',{name:'list_agents',arguments:{}});
-  assert.ok(Array.isArray(JSON.parse(result.content[0].text).profiles));
-  console.log('本机 MCP 检查通过');
-} finally {
-  clearTimeout(timer);
-  child.stdin.end();
-}
-NODE
-```
-
-本机桥接通过只证明进程能响应。客户端是否加载、网页登录是否有效、模型是否能回复分别验收。没有明确授权就不发送测试消息、不上传文件、不消耗额度。若用户已授权真实测试，仅向指定目标发送「请只回复 OK」，不带附件，不提高档位。无响应先检查是否已经发送，避免重复扣费。
-
-最后用几句话报告安装位置和版本、已配置别名、测试结果、客户端连接情况、真实调用是否验证。给出一条带实际别名的使用示例。若仍受阻，写明具体错误、已完成步骤和下一步由谁操作。不要用「全部完成」概括未验证的环节。
+- check 验证本机 stdio 握手、工具发现和 list_agents。list 核对别名和目标。--status 检查网页记录，最后的 status 验证后台进程通信。首次安装无记录时空列表正常。不要把无关任务状态发给用户。
+- 让客户端重新连接 MCP，实际调用 list_agents。网页渠道再调用 web_agent_status，核对 sites、choices、defaultModel、paired、扩展状态和登录。需要重启当前会话时先说明进度，让用户重开后说「按 AI_SETUP.md 从第 5 节继续验收」。恢复变量，不重复安装。
+- 未经明确授权不要发送测试消息或上传文件。用户已授权真实测试时，只向指定目标发送「请只回复 OK」，不带附件，不提高档位。无响应先确认发送记录，避免重复扣费。
+- 分别报告安装位置、别名、自动测试、后台进程、客户端加载、网页登录和真实调用的验证结果。给出一条含实际别名的使用示例。受阻时给出具体错误、已完成的部分和恢复步骤。

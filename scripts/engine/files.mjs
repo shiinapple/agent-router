@@ -130,7 +130,7 @@ export async function collect(task, outputs = defaultRoot) {
         execFileSync(python, ["-I", "-X", "utf8", "-c",
           "import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); i=z.getinfo('word/document.xml'); sys.exit(0 if i.file_size<=50000000 and z.read(i) else 1)", path], {
           timeout: 3000,
-          stdio: "ignore",
+          stdio: "pipe",
         });
         invalid = false;
       } catch {

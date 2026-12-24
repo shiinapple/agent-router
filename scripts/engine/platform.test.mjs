@@ -29,6 +29,8 @@ test("中文 Word 生成及下载校验", {
   const id = "audit-1234567890";
   const wanted = id + ".docx";
   saveText(id + ".md", "BEGIN-" + id + "\n中文\nEND-" + id, true, dir);
+  const check = spawnSync(python, ["-I", "-m", "zipfile", "-t", join(dir, wanted)]);
+  assert.equal(check.status, 0, check.stderr?.toString());
   const out = await collect({ wanted, before: new Set() }, join(dir, "outputs"));
   assert.deepEqual(readFileSync(out), readFileSync(join(dir, wanted)));
 });

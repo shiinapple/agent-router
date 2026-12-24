@@ -2,6 +2,7 @@
 from xml.sax.saxutils import escape
 from zipfile import ZipFile, ZIP_DEFLATED
 import re, sys
+from io import BytesIO
 w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 def paragraph(text, size=22, bold=False, color="24364B"):
     content = []
@@ -36,7 +37,10 @@ for line in lines+['']:
     if h:parts.append(paragraph(h[2],36 if len(h[1])==1 else 27,True,'16535C'))
     elif s:parts.append(paragraph(re.sub(r'^[-*] ','•  ',s)))
 xml=f'<w:document xmlns:w="{w}"><w:body>'+''.join(parts)+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1300" w:bottom="1300" w:left="1400" w:right="1400" w:header="600" w:footer="600" w:gutter="0"/></w:sectPr></w:body></w:document>'
-with ZipFile(sys.stdout.buffer,'w',ZIP_DEFLATED) as z:
+archive = BytesIO()
+with ZipFile(archive,'w',ZIP_DEFLATED) as z:
     z.writestr('[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
     z.writestr('_rels/.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
     z.writestr('word/document.xml',xml)
+
+sys.stdout.buffer.write(archive.getvalue())
